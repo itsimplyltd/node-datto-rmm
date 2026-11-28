@@ -137,7 +137,18 @@ export const handlers = [
     return HttpResponse.json(fixtures.devices.moved);
   }),
 
-  http.put(`${API_BASE}/device/:deviceUid/quickjob`, () => {
+  http.put(`${API_BASE}/device/:deviceUid/quickjob`, async ({ request }) => {
+    const body = (await request.json()) as {
+      jobComponent?: { componentUid?: unknown; variables?: unknown };
+    };
+
+    const jobComponent = body.jobComponent;
+    const variablesAreValid = jobComponent?.variables === undefined || Array.isArray(jobComponent.variables);
+
+    if (!jobComponent || !jobComponent.componentUid || !variablesAreValid) {
+      return HttpResponse.json({ errorMessage: 'Failed to read request' }, { status: 400 });
+    }
+
     return HttpResponse.json(fixtures.devices.quickJobCreated);
   }),
 
@@ -236,7 +247,21 @@ export const handlers = [
   }),
 
   // Activity logs
-  http.get(`${API_BASE}/activity-logs`, () => {
+  http.get(`${API_BASE}/activity-logs`, ({ request }) => {
+    const url = new URL(request.url);
+    const categories = url.searchParams.get('categories');
+
+    if (categories) {
+      const wanted = categories.split(',');
+      const filtered = fixtures.activityLogs.list.activities.filter((activity) =>
+        wanted.includes(activity.category)
+      );
+      return HttpResponse.json({
+        ...fixtures.activityLogs.list,
+        activities: filtered,
+      });
+    }
+
     return HttpResponse.json(fixtures.activityLogs.list);
   }),
 
