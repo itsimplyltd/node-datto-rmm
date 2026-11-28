@@ -1,3 +1,80 @@
+## [Unreleased]
+
+### Fixed
+
+- A 429 is no longer retried. Datto RMM blocks the source IP with a 403 (about 5 minutes) when requests continue after a 429, and the client used to retry up to three times.
+- A 403 within the IP-block window after a 429 is reported as `DattoRmmIpBlockedError`, and later requests fail locally until the block has passed. The marker is cleared only by a successful JSON or empty response to a request sent after the last 429, so a rejected 2xx (for example an HTML challenge page) or an older request finishing late does not end the protection.
+
+### Changed
+
+- `DattoRmmRateLimitError` reads `Datto RMM rate-limited the request (HTTP 429 Too Many Requests). Not retried: … Try again in N s.`, and `retryAfter` (ms) comes from `Retry-After` (seconds or HTTP date), or 60 s without one.
+- `DattoRmmIpBlockedError` reads `Datto RMM blocked this IP after rate-limit violations (HTTP 403 Forbidden). Try again in N s.`; a request refused locally during the block says it was not sent.
+
+### Deprecated
+
+- `rateLimit.maxRetries` and `rateLimit.retryAfterMs`: a 429 is never retried, so they no longer apply. Kept for compatibility.
+
+## [2.0.2](https://github.com/WYRE-AI/node-datto-rmm/compare/v2.0.1...v2.0.2) (2026-10-13)
+
+
+### Bug Fixes
+
+* **dependabot:** ungroup msw/vitest majors from auto-merged dev-dependencies ([#96](https://github.com/WYRE-AI/node-datto-rmm/issues/96)) ([b9f92f4](https://github.com/WYRE-AI/node-datto-rmm/commit/b9f92f4bad2ac944ace89bf5d810bc032a214444))
+
+
+## [2.0.1](https://github.com/WYRE-AI/node-datto-rmm/compare/v2.0.0...v2.0.1) (2026-10-08)
+
+
+### Bug Fixes
+
+* **release:** disable http.followRedirects on authenticated git commands ([#85](https://github.com/WYRE-AI/node-datto-rmm/issues/85)) ([13cf77d](https://github.com/WYRE-AI/node-datto-rmm/commit/13cf77d6bd7ae42051c0ba242b75bb744c20c5b2))
+* **release:** push release/next with App token + recognize unbracketed CHANGELOG headings ([#91](https://github.com/WYRE-AI/node-datto-rmm/issues/91)) ([7215d6d](https://github.com/WYRE-AI/node-datto-rmm/commit/7215d6dac09153faf7c9fa25669a0044a74c0dc8)), closes [WYRE-AI/node-domotz#52](https://github.com/WYRE-AI/node-domotz/issues/52)
+
+
+## [2.0.0](https://github.com/WYRE-AI/node-datto-rmm/compare/v1.1.0...v2.0.0) (2026-09-15)
+
+### Changed
+
+* fix(activity-logs)!: correct response field and supported filter params ([#82](https://github.com/WYRE-AI/node-datto-rmm/issues/82)) ([9f8e680](https://github.com/WYRE-AI/node-datto-rmm/commit/9f8e68074940126deef08a1b4d8cb97169a8300c))
+* fix(devices)!: nest QuickJobRequest componentUid/variables under jobComponent ([#81](https://github.com/WYRE-AI/node-datto-rmm/issues/81)) ([d7ebc98](https://github.com/WYRE-AI/node-datto-rmm/commit/d7ebc98914c67a55bc8bbdca425c959055e2c27b))
+
+### Security
+
+* **deps:** resolve js-yaml CVE-2026-84375 ([#84](https://github.com/WYRE-AI/node-datto-rmm/issues/84)) ([1cd7d49](https://github.com/WYRE-AI/node-datto-rmm/commit/1cd7d49cc42d5287902ffda0bf8c74dd631a5b1c))
+
+
+### BREAKING CHANGES
+
+* QuickJobRequest consumers must move componentUid and
+variables into a nested jobComponent object, and convert variables from
+a Record<string, string> map to a QuickJobVariable[] array of
+{name, value} pairs. The previous flat shape never worked against the
+live API (every call 400'd with "Failed to read request"), so no
+working code depended on it and none can break.
+
+
+Claude-Session: https://claude.ai/code/session_01TDheWRM33umHvBpF9H7gJa
+
+Co-authored-by: Claude Opus 5 <noreply@anthropic.com>
+* `ActivityLogsResponse.activityLogs` is renamed to
+`ActivityLogsResponse.activities`. `ActivityLogParams` no longer accepts
+`startDate`, `endDate`, `activityType`, `user`, `siteUid`, or
+`deviceUid` — none of these ever had any effect against the real API,
+so no working filter behaviour is lost by removing them. Callers should
+migrate to `categories`, `actions`, and/or `entities` instead.
+
+
+Claude-Session: https://claude.ai/code/session_01TDheWRM33umHvBpF9H7gJa
+
+Co-authored-by: Claude Opus 5 <noreply@anthropic.com>
+
+
+## [Unreleased]
+
+### Security
+
+- **Resolved js-yaml high-severity advisory CVE-2026-84375** (fixed in js-yaml >= 4.3.2). js-yaml is only a transitive devDependency, pulled on the 4.x line via `cosmiconfig`. Added a scoped npm `override` (`cosmiconfig` → `js-yaml ^4.3.2`) to force the patched line. `npm audit` reports 0 vulnerabilities.
+
 # [1.1.0](https://github.com/WYRE-AI/node-datto-rmm/compare/v1.0.13...v1.1.0) (2026-09-04)
 
 
